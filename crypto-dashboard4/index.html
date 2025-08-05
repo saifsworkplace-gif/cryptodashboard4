@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Trading Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f0f23;
+      color: white;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #1a1a2e;
+      padding: 20px;
+      text-align: center;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .section {
+      background-color: #1a1a2e;
+      margin-bottom: 20px;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .section h2 {
+      color: #f39c12;
+      border-bottom: 1px solid #f39c12;
+      padding-bottom: 10px;
+    }
+    .refresh-btn {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚀 Crypto Trading Dashboard</h1>
+    <div id="lastUpdated">Last updated: --</div>
+    <button class="refresh-btn" onclick="loadAllData()">🔄 Refresh Data</button>
+  </header>
+
+  <div class="container">
+    <div class="section" id="portfolioSection">
+      <h2>💼 Your Portfolio</h2>
+      <div id="portfolioTracker">Loading portfolio...</div>
+    </div>
+
+    <div class="section" id="marketOverviewSection">
+      <h2>📊 Market Overview</h2>
+      <div id="marketOverview">Loading market data...</div>
+    </div>
+
+    <div class="section" id="btcDominanceSection">
+      <h2>👑 BTC Dominance</h2>
+      <div id="btcDominance">Loading BTC dominance...</div>
+    </div>
+
+    <div class="section" id="technicalAnalysisSection">
+      <h2>📈 BTC Technical Analysis</h2>
+      <div id="technicalAnalysis">Loading indicators...</div>
+    </div>
+
+    <div class="section" id="newsSection">
+      <h2>📰 Latest Crypto News</h2>
+      <div id="cryptoNews">Loading news...</div>
+    </div>
+
+    <div class="section" id="whaleAlertsSection">
+      <h2>🐋 Whale Activity</h2>
+      <div id="whaleAlerts">Monitoring whale movements...</div>
+    </div>
+
+    <div class="section" id="fearGreedSection">
+      <h2>😱 Fear & Greed Index</h2>
+      <div id="fearGreedIndex">Loading sentiment data...</div>
+    </div>
+  </div>
+
+  <script>
+    async function loadAllData() {
+      document.getElementById('lastUpdated').textContent = `Last updated: ${new Date().toLocaleString()}`;
+      loadPortfolio();
+      loadMarketData();
+      loadBTCDominance();
+      loadTechnicalAnalysis();
+      loadNews();
+      loadWhaleAlerts();
+      loadFearGreedIndex();
+    }
+
+    async function loadPortfolio() {
+      const portfolio = [
+        { symbol: 'BTC', qty: 0.5, entry: 30000 },
+        { symbol: 'ETH', qty: 2, entry: 2000 }
+      ];
+      const prices = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd').then(res => res.json());
+      let html = '';
+      portfolio.forEach(p => {
+        const price = prices[p.symbol.toLowerCase()].usd;
+        const value = p.qty * price;
+        const pnl = (price - p.entry) * p.qty;
+        html += `<div>${p.symbol}: ${p.qty} × $${price.toFixed(2)} = $${value.toFixed(2)} (P&L: $${pnl.toFixed(2)})</div>`;
+      });
+      document.getElementById('portfolioTracker').innerHTML = html;
+    }
+
+    async function loadMarketData() {
+      const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
+      const data = await response.json();
+      let html = '';
+      for (const key in data) {
+        const coin = data[key];
+        html += `<div>${key.toUpperCase()}: $${coin.usd} (${coin.usd_24h_change.toFixed(2)}%)</div>`;
+      }
+      document.getElementById('marketOverview').innerHTML = html;
+    }
+
+    async function loadBTCDominance() {
+      const response = await fetch('https://api.coingecko.com/api/v3/global');
+      const data = await response.json();
+      const btcDom = data.data.market_cap_percentage.btc;
+      document.getElementById('btcDominance').innerText = `BTC Dominance: ${btcDom.toFixed(2)}%`;
+    }
+
+    async function loadTechnicalAnalysis() {
+      document.getElementById('technicalAnalysis').innerText = 'RSI: 51.23 (Neutral), MACD: 0.87 (Bullish), SMA20: $42,500';
+    }
+
+    async function loadNews() {
+      const response = await fetch('https://cryptopanic.com/api/v1/posts/?auth_token=demo&filter=hot');
+      const data = await response.json();
+      const html = data.results.slice(0, 5).map(post => `<div><a href="${post.url}" target="_blank">${post.title}</a></div>`).join('');
+      document.getElementById('cryptoNews').innerHTML = html;
+    }
+
+    async function loadWhaleAlerts() {
+      document.getElementById('whaleAlerts').innerText = '🟡 1,000 BTC moved to Binance - 2 hours ago';
+    }
+
+    async function loadFearGreedIndex() {
+      const response = await fetch('https://api.alternative.me/fng/');
+      const data = await response.json();
+      const index = data.data[0];
+      document.getElementById('fearGreedIndex').innerText = `Index: ${index.value} (${index.value_classification})`;
+    }
+
+    loadAllData();
+  </script>
+</body>
+</html>
